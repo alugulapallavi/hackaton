@@ -1,0 +1,186 @@
+{
+  "name": "MediVerse AI Hospital Workflows",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "mediverse-emergency",
+        "options": {}
+      },
+      "name": "Emergency Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "id": "e4ad9b3f-1d89-42b7-84d4-cc9d072f9d6c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.isCritical}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "name": "Check Urgency",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [450, 300],
+      "id": "a90df124-7cb6-419b-ae7c-2b226027c9d6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5001/api/emergencies",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "symptoms",
+              "value": "={{$json.symptoms}}"
+            },
+            {
+              "name": "patientName",
+              "value": "={{$json.patientName}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Trigger Hospital Emergency",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 200],
+      "id": "b9687e83-7c5e-44d5-8f6a-f5f4a64fe9ff"
+    },
+    {
+      "parameters": {
+        "sendTo": "doctor@mediverse.com",
+        "subject": "🚨 CRITICAL PATIENT ALERT: MediVerse AI",
+        "emailType": "text",
+        "message": "URGENT: A patient has reported critical symptoms. Name: {{$json.patientName}}. Symptoms: {{$json.symptoms}}. Please check your Doctor Dashboard immediately."
+      },
+      "name": "Email Doctor",
+      "type": "n8n-nodes-base.email",
+      "typeVersion": 1,
+      "position": [900, 200],
+      "id": "d0e12d45-77a8-444a-9ef8-ec91e2b4f910"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5001/api/appointments",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "doctorId",
+              "value": "={{$json.doctorId}}"
+            },
+            {
+              "name": "dateTime",
+              "value": "={{$json.dateTime}}"
+            },
+            {
+              "name": "reason",
+              "value": "={{$json.reason}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Create Appointment Node",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 420],
+      "id": "42fd5b9d-472e-436c-ae36-b18c5e9fb84a"
+    },
+    {
+      "parameters": {
+        "amount": 24,
+        "unit": "hours"
+      },
+      "name": "Wait for Reminder",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [900, 420],
+      "id": "e932b1ff-ea66-4cf8-8e68-fb8d97379d72"
+    },
+    {
+      "parameters": {
+        "subject": "MediVerse AI Appointment Reminder",
+        "message": "Hello {{$json.patientName}}, this is a reminder that you have an appointment scheduled with your doctor tomorrow at {{$json.dateTime}}."
+      },
+      "name": "Send Patient Reminder",
+      "type": "n8n-nodes-base.email",
+      "typeVersion": 1,
+      "position": [1120, 420],
+      "id": "90b5a324-4f81-4b13-8cfb-a2c918a221f7"
+    }
+  ],
+  "connections": {
+    "Emergency Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Urgency": {
+      "main": [
+        [
+          {
+            "node": "Trigger Hospital Emergency",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Appointment Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Hospital Emergency": {
+      "main": [
+        [
+          {
+            "node": "Email Doctor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment Node": {
+      "main": [
+        [
+          {
+            "node": "Wait for Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Reminder": {
+      "main": [
+        [
+          {
+            "node": "Send Patient Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
