@@ -1,0 +1,19 @@
+{
+  "name": "mediverse-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MediVerse AI monorepo for frontend and backend services",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm --prefix frontend run build",
+    "start": "node backend/server.js",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
